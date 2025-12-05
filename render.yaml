@@ -1,0 +1,37 @@
+services:
+  # 手写字体生成器 Web 应用 (前端 + 后端一体化)
+  - type: web
+    name: handwriting-generator
+    env: python
+    region: singapore  # 新加坡节点(更靠近中国,访问更快)
+    plan: free
+    buildCommand: |
+      # 安装后端依赖
+      cd handwriting-web/backend
+      pip install -r requirements.txt
+
+      # 创建符号链接(如果不存在)
+      cd static
+      if [ ! -e fonts ]; then ln -s ../../../fonts fonts; fi
+      if [ ! -e bgs ]; then ln -s ../../../bgs bgs; fi
+      cd ..
+
+      # 构建前端
+      cd ../frontend
+      npm install
+      npm run build
+
+      cd ../..
+    startCommand: cd handwriting-web/backend && gunicorn -w 2 -b 0.0.0.0:$PORT app:app --timeout 120 --access-logfile - --error-logfile -
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: NODE_VERSION
+        value: 18.18.0
+      - key: PORT
+        generateValue: true
+    disk:
+      name: handwriting-data
+      mountPath: /opt/render/project/src/handwriting-web/backend/uploads
+      sizeGB: 1
+

@@ -137,6 +137,9 @@ class HandFontWindow(QMainWindow):
         self.setWindowTitle('手写字体图片生成器')
         self.setWindowIcon(QIcon('logo.png'))
 
+        # 添加状态栏用于显示坐标信息
+        self.statusBar().showMessage('准备就绪')
+
         self.initView()
         self.config_widget=self.initConfigForm()
 
@@ -221,7 +224,7 @@ class HandFontWindow(QMainWindow):
         # 坐标信息
         # 创建滑块调节数值并为其设置标签显示当前数值
         self.slider_x = QSlider(Qt.Orientation.Horizontal)
-        self.slider_x.setRange(0, 500)
+        self.slider_x.setRange(0, 2000)  # 扩大范围以支持更大的图片和4K图片
         self.slider_x.setSingleStep(1)
         self.slider_x.valueChanged.connect(self.updateView)
         self.slider_x.setValue(0)
@@ -230,10 +233,10 @@ class HandFontWindow(QMainWindow):
         config_layout.addWidget(self.slider_x)
 
         self.slider_y = QSlider(Qt.Orientation.Horizontal)
-        self.slider_y.setRange(0, 800)
+        self.slider_y.setRange(0, 3000)  # 扩大范围以支持更大的图片和4K图片
         self.slider_y.setSingleStep(1)
         self.slider_y.valueChanged.connect(self.updateView)
-        self.slider_x.setValue(0)
+        self.slider_y.setValue(0)
         self.label_y = QLabel("文字坐标y：0")
         config_layout.addWidget(self.label_y)
         config_layout.addWidget(self.slider_y)
@@ -367,15 +370,18 @@ class HandFontWindow(QMainWindow):
 class GraphicsView(QGraphicsView):
     def __init__(self, scene, parent):
         super().__init__(scene, parent)
-        
+
         self.setStyleSheet('GraphicsView{background-color:#FDF6E3;}')
         self.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)  # 启用拖拽模式
+        self.setMouseTracking(True)  # 启用鼠标追踪以显示坐标
 
         self.drawing_rect = None
         self.origin = None
         self.is_drawing = False
         self.coordinate_text_items = {}  # 存储坐标信息的字典，以矩形为键
+        self.loaded_fonts = {}  # 缓存已加载的字体，避免重复加载
+        self.parent_window = parent  # 保存父窗口引用用于显示坐标
 
     def wheelEvent(self, event):
         modifiers = event.modifiers()
@@ -405,6 +411,13 @@ class GraphicsView(QGraphicsView):
 
     def mouseMoveEvent(self, event):
         super().mouseMoveEvent(event)
+
+        # 显示鼠标在场景中的坐标到状态栏
+        scene_position = self.mapToScene(event.pos())
+        if isinstance(self.parent_window, HandFontWindow):
+            self.parent_window.statusBar().showMessage(
+                f'鼠标坐标: X={int(scene_position.x())}, Y={int(scene_position.y())}'
+            )
 
         if event.buttons() & Qt.MouseButton.RightButton:
             if self.is_drawing and self.origin is not None:
@@ -487,11 +500,11 @@ class GraphicsView(QGraphicsView):
         text_items.clear()
     def addTextItem(self, text,
                     bg_path='./bgs/letter.png',
-                    font_path="./fonts/hand.ttf",font_size=12, 
+                    font_path="./fonts/hand.ttf",font_size=12,
                     font_color='black',
                     font_weight=600,
                     x=100,y=100,
-                    font_spacing=0, line_spacing=1.2, 
+                    font_spacing=0, line_spacing=1.2,
                     rect_width=500, rect_height=50):
         # 清除先前的文本项
         self.scene().clear()
@@ -504,9 +517,27 @@ class GraphicsView(QGraphicsView):
         text_item = QGraphicsTextItem()
         text_item.setPos(x, y)
         # 加载本地字体文件,设置字体大小
-        font_id = QFontDatabase.addApplicationFont(font_path)
-        font_family = QFontDatabase.applicationFontFamilies(font_id)[0]
-        font = QFont(font_family,font_size)
+        # 使用绝对路径并缓存字体，避免重复加载
+        import os
+        abs_font_path = os.path.abspath(font_path)
+
+        # 检查字体是否已经加载
+        if abs_font_path not in self.loaded_fonts:
+            font_id = QFontDatabase.addApplicationFont(abs_font_path)
+            if font_id != -1:
+                font_families = QFontDatabase.applicationFontFamilies(font_id)
+                if font_families:
+                    self.loaded_fonts[abs_font_path] = font_families[0]
+                    print(f"Successfully loaded font: {font_families[0]} from {abs_font_path}")
+                else:
+                    self.loaded_fonts[abs_font_path] = "Arial"
+                    print(f"Warning: No font families found in {abs_font_path}, using Arial")
+            else:
+                self.loaded_fonts[abs_font_path] = "Arial"
+                print(f"Warning: Failed to load font from {abs_font_path}, using Arial")
+
+        font_family = self.loaded_fonts[abs_font_path]
+        font = QFont(font_family, font_size)
         text_item.setFont(font)
         # 使用 HTML 样式设置文本，包括换行和调整行间距、文字间距
         html_text = f"<div style='font-weight: {font_weight};color:{font_color};font-size:{font_size}pt; line-height:{line_spacing * 100}%; letter-spacing:{font_spacing}em;'>{text}</div>"

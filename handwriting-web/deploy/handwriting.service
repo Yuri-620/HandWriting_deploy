@@ -1,0 +1,53 @@
+# Systemd 服务文件
+# 使用说明：
+# 1. 将此文件复制到 /etc/systemd/system/handwriting.service
+# 2. 修改 User、WorkingDirectory、ExecStart 路径
+# 3. 重新加载 systemd: sudo systemctl daemon-reload
+# 4. 启动服务: sudo systemctl start handwriting
+# 5. 设置开机自启: sudo systemctl enable handwriting
+# 6. 查看状态: sudo systemctl status handwriting
+# 7. 查看日志: sudo journalctl -u handwriting -f
+
+[Unit]
+Description=HandwritingGenerator Backend Service
+After=network.target
+
+[Service]
+Type=notify
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/handwriting/backend
+
+# 环境变量
+Environment="PATH=/var/www/handwriting/backend/venv/bin"
+Environment="FLASK_ENV=production"
+
+# 启动命令
+ExecStart=/var/www/handwriting/backend/venv/bin/gunicorn \
+    -c /var/www/handwriting/deploy/gunicorn_config.py \
+    app:app
+
+# 优雅重启
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=mixed
+TimeoutStopSec=5
+
+# 自动重启
+Restart=always
+RestartSec=5
+
+# 资源限制
+LimitNOFILE=65536
+LimitNPROC=4096
+
+# 日志设置
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=handwriting
+
+# 安全设置
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

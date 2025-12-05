@@ -1,0 +1,13 @@
+# 生产环境 Python 依赖
+# 基础依赖
+Flask==3.0.0
+Flask-CORS==4.0.0
+Pillow==10.2.0
+python-docx==1.1.0
+
+# 生产服务器
+gunicorn==21.2.0
+
+# 可选：性能和监控
+# gevent==23.9.1  # 异步worker支持
+# python-dotenv==1.0.0  # 环境变量管理
