@@ -30,8 +30,6 @@ services:
         value: 18.18.0
       - key: PORT
         generateValue: true
-    disk:
-      name: handwriting-data
-      mountPath: /opt/render/project/src/handwriting-web/backend/uploads
-      sizeGB: 1
+    # Note: Free tier doesn't support persistent disks
+    # uploads/ directory will be ephemeral but sufficient for temporary image generation
 
