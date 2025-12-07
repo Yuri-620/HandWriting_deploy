@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # HandwritingGenerator Web 版本
 
 手写字体图片生成器的 Web 版本，支持在 Chrome、Edge 等现代浏览器中访问使用。
@@ -218,3 +219,7 @@ MIT License
 
 - [桌面版本](../README.md) - PyQt6 桌面应用
 - [项目主页](https://github.com/w-x-x-w/HandwritingGenerator)
+# HandWriting_deploy
+=======
+# HandWriting_deploy
+>>>>>>> fb527e6c8bfedc81b3946f11b81ab4380d62bfd9
